@@ -15,8 +15,11 @@ import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.AndroidEntryPoint
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.utils.LocalOfflineMode
+import dev.jdtech.jellyfin.settings.domain.AppPreferences
 import dev.jdtech.jellyfin.viewmodels.MainViewModel
 import dev.jdtech.jellyfin.work.MediaDownloadWorker
+import dev.jdtech.jellyfin.work.scheduleUserDataSync
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -24,6 +27,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Route of the item to open, requested by tapping a download notification. */
     private var pendingItemRoute: NavKey? by mutableStateOf(null)
+    @Inject lateinit var appPreferences: AppPreferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +38,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         enableEdgeToEdge()
+
+        // Leaving offline mode restarts this activity; sync offline progress to the server.
+        if (savedInstanceState == null && !appPreferences.getValue(appPreferences.offlineMode)) {
+            scheduleUserDataSync(this, restart = true)
+        }
 
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
